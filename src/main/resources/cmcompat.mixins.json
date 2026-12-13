@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.xbzstudio.cmcompat.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "CitymodSignTooltipMixin",
+    "RoadSignBlockProviderMixin",
+    "RoadMetalBlockProviderMixin",
+    "CompatEntityTypeMixin",
+    "CitymodMetalTooltipMixin"
+  ]
+}

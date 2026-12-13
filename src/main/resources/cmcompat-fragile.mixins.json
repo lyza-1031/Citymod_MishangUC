@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.xbzstudio.cmcompat.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "SignEditPacketMixin"
+  ]
+}
