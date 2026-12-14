@@ -82,7 +82,7 @@ public final class CmCompatSignRenderer implements BlockEntityRenderer<CmCompatW
                 (fz == 0 ? box.getCenter().z : fz > 0 ? box.maxZ : box.minZ) + fz * 0.02);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(rotation));
         matrices.scale(1 / 16f, -1 / 16f, 1 / 16f);
-        drawTexts(entity, matrices, vertexConsumers, light, textWidth, textHeight);
+        drawTexts(entity, matrices, vertexConsumers, light, textWidth, textHeight, false);
         matrices.pop();
 
         if (com.xbzstudio.cmcompat.CitymodRoadSigns.isDoubleSided(state.getBlock())) {
@@ -93,7 +93,7 @@ public final class CmCompatSignRenderer implements BlockEntityRenderer<CmCompatW
                 (fz == 0 ? box.getCenter().z : fz > 0 ? box.minZ : box.maxZ) - fz * 0.02);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(rotation + 180.0f));
             matrices.scale(1 / 16f, -1 / 16f, 1 / 16f);
-            drawTexts(entity, matrices, vertexConsumers, light, textWidth, textHeight);
+            drawTexts(entity, matrices, vertexConsumers, light, textWidth, textHeight, true);
             matrices.pop();
         }
 
@@ -112,10 +112,18 @@ public final class CmCompatSignRenderer implements BlockEntityRenderer<CmCompatW
     }
 
     private void drawTexts(CmCompatWallSignBlockEntity entity, MatrixStack matrices,
-                           VertexConsumerProvider vertexConsumers, int light, float width, float height) {
+                           VertexConsumerProvider vertexConsumers, int light, float width, float height,
+                           boolean back) {
         for (TextContext textContext : visibleTexts(entity)) {
             if (textContext != null) {
-                textContext.draw(textRenderer, matrices, vertexConsumers, light, width, height);
+                // Keep glyph orientation and rotations; mirror only its position.
+                matrices.push();
+                try {
+                    if (back) matrices.translate(-2.0f * textContext.offsetX, 0, 0);
+                    textContext.draw(textRenderer, matrices, vertexConsumers, light, width, height);
+                } finally {
+                    matrices.pop();
+                }
             }
         }
     }

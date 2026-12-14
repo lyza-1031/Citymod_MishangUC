@@ -42,11 +42,17 @@ public final class CitymodRoadSigns {
         .toArray(Block[]::new);
   }
 
+  public static boolean isRailwayStationSign(Block block) {
+    Identifier id = Registries.BLOCK.getId(block);
+    return id != null && "citymod".equals(id.getNamespace()) && Set.of(
+        "railway_station_sign", "railway_station_sign_big", "railway_station_sign_big2").contains(id.getPath());
+  }
+
   public static boolean isDoubleSided(Block block) {
     Identifier id = Registries.BLOCK.getId(block);
     if (id == null) return false;
     return "citymod".equals(id.getNamespace()) && Set.of(
-        "roadsign_a", "roadsign_b", "railway_station_sign",
+        /*"roadsign_a", "roadsign_b",*/ "railway_station_sign",
         "railway_station_sign_big", "railway_station_sign_big2").contains(id.getPath());
   }
 
@@ -55,5 +61,6 @@ public final class CitymodRoadSigns {
     return id != null && "citymod".equals(id.getNamespace()) && IDS.contains(id.getPath());
   }
 }
+
 
 

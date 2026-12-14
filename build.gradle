@@ -28,3 +28,18 @@ processResources { inputs.property "version", project.version; filesMatching("fa
 java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 jar { from("LICENSE") { rename { "${it}_${project.archives_base_name}" } } }
 
+
+
+tasks.named('build') {
+    doLast {
+        def f = file('gradle.properties')
+        def t = f.getText('UTF-8')
+        def m = (t =~ /(?m)^mod_version=2\.5\.0-(\d+)$/)
+        if (m.find()) {
+            def n = Integer.parseInt(m.group(1)) + 1
+            def updated = t.replaceFirst(/(?m)^mod_version=2\.5\.0-\d+$/, 'mod_version=2.5.0-' + n)
+            f.write(updated, 'UTF-8')
+            logger.lifecycle('next version: 2.5.0-' + n)
+        }
+    }
+}
