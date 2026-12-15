@@ -1,36 +1,157 @@
 plugins {
-    id 'fabric-loom' version '1.9-SNAPSHOT'
-    id 'maven-publish'
+    id 'fabric-loom' version '1.9-SNAPSHOT' apply false
 }
+
 version = project.mod_version
 group = project.maven_group
 
-repositories {
-    mavenCentral()
-    maven { url = "https://maven.architectury.dev/" }
+// Shared sources live in src/main/java and src/main/resources. Files that differ between
+// Minecraft versions live in versions/<variant>/src/main/java and are compiled instead of
+// the shared copy below.
+def variants = [
+    '1.20.1-fabric': [
+        minecraft_version   : '1.20.1',
+        yarn_mappings       : '1.20.1+build.10',
+        loader_version      : '0.20.1',
+        fabric_version      : '0.92.2+1.20.1',
+        architectury_version: '9.1.10',
+        minecraft_range     : '1.20.1',
+        java_version        : 17,
+        java_compat         : 'JAVA_17',
+        citymod_jar         : '../2.5.0/citymod-1.20.1-fabric-2.5.0.jar',
+        mishanguc_jar       : 'libs/mishanguc-1.6.6+mc1.20.1-loom19.jar',
+        dev_mods            : true,
+    ],
+    '1.21.1-fabric': [
+        minecraft_version   : '1.21.1',
+        yarn_mappings       : '1.21.1+build.3',
+        loader_version      : '0.20.1',
+        fabric_version      : '0.116.14+1.21.1',
+        architectury_version: '13.0.8',
+        minecraft_range     : '~1.21.1',
+        java_version        : 21,
+        java_compat         : 'JAVA_21',
+        citymod_jar         : '../2.5.0/citymod-1.21.1-fabric-2.5.0.jar',
+        mishanguc_jar       : 'libs/mishanguc-1.6.6+mc1.21.1-loom19.jar',
+        dev_mods            : false,
+    ],
+]
+
+def versionOnlySources = [
+    'com/xbzstudio/cmcompat/CmCompat.java',
+    'com/xbzstudio/cmcompat/mixin/CitymodSignTooltipMixin.java',
+    'com/xbzstudio/cmcompat/mixin/CitymodMetalTooltipMixin.java',
+    'com/xbzstudio/cmcompat/mixin/SignEditPacketMixin.java',
+]
+
+subprojects { p ->
+    def v = variants[p.name]
+    if (v == null) return
+
+    p.apply plugin: 'fabric-loom'
+    p.apply plugin: 'maven-publish'
+
+    p.version = rootProject.version
+    p.group = rootProject.group
+    p.base {
+        // Keep artifacts from different Minecraft targets unambiguous.
+        archivesName = "${rootProject.archives_base_name}-${v.minecraft_version}"
+    }
+
+    p.repositories {
+        mavenCentral()
+        maven { url = 'https://maven.architectury.dev/' }
+    }
+
+    p.dependencies {
+        minecraft "com.mojang:minecraft:${v.minecraft_version}"
+        mappings "net.fabricmc:yarn:${v.yarn_mappings}:v2"
+        modImplementation "net.fabricmc:fabric-loader:${v.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${v.fabric_version}"
+        modImplementation "dev.architectury:architectury-fabric:${v.architectury_version}"
+        if (v.dev_mods) {
+            // Optional development mods: excluded from compilation, publishing and nested jars.
+            modLocalRuntime rootProject.fileTree(dir: 'libs/dev', include: ['*.jar'])
+        }
+        def citymodJar = rootProject.file(v.citymod_jar)
+        modCompileOnly files(citymodJar)
+        modRuntimeOnly files(citymodJar)
+        def mishangucJar = rootProject.file(v.mishanguc_jar)
+        modCompileOnly files(mishangucJar)
+        modRuntimeOnly files(mishangucJar)
+    }
+
+    p.sourceSets {
+        main {
+            java {
+                srcDirs = [rootProject.file('src/main/java'), p.file('src/main/java')]
+            }
+            resources {
+                srcDirs = [rootProject.file('src/main/resources'), p.file('src/main/resources')]
+            }
+        }
+    }
+
+    p.tasks.named('compileJava') {
+        source = p.files(
+            rootProject.fileTree('src/main/java') { exclude versionOnlySources },
+            p.fileTree('src/main/java')
+        )
+        options.release = v.java_version
+    }
+
+    p.java {
+        withSourcesJar()
+        sourceCompatibility = JavaVersion.toVersion(v.java_version)
+        targetCompatibility = JavaVersion.toVersion(v.java_version)
+    }
+
+    p.processResources {
+        inputs.property 'version', p.version
+        inputs.property 'minecraft_version', v.minecraft_range
+        inputs.property 'java_compat', v.java_compat
+        filesMatching('fabric.mod.json') {
+            expand version: p.version, minecraft_version: v.minecraft_range
+        }
+        filesMatching('*.mixins.json') {
+            expand java_compat: v.java_compat
+        }
+    }
+
+    p.jar {
+        archiveBaseName.set("${rootProject.archives_base_name}-${v.minecraft_version}")
+        from(rootProject.file('LICENSE')) {
+            rename { "${it}_${rootProject.archives_base_name}" }
+        }
+    }
+    p.tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
+        archiveBaseName.set("${rootProject.archives_base_name}-${v.minecraft_version}")
+    }
 }
 
-def citymodJar = file("../2.5.0/citymod-1.20.1-fabric-2.5.0.jar")
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    modImplementation "dev.architectury:architectury-fabric:9.1.10"
-    // Optional development mods: excluded from compilation, publishing and nested jars.
-    modLocalRuntime fileTree(dir: "libs/dev", include: ["*.jar"])
-    modCompileOnly files(citymodJar)
-    modRuntimeOnly files(citymodJar)
-    modCompileOnly files("libs/mishanguc-1.6.6+mc1.20.1-loom19.jar")
-    modRuntimeOnly files("libs/mishanguc-1.6.6+mc1.20.1-loom19.jar")
+def activeVariants = subprojects.collect { it.name }
+
+activeVariants.each { name ->
+    def shortName = name.substring(0, name.lastIndexOf('-'))
+    ['build', 'runclient'].each { verb ->
+        def taskName = verb == 'runclient' ? 'runClient' : verb
+        tasks.register("${verb}-${shortName}") {
+            group = 'cmcompat'
+            description = "${verb == 'build' ? 'Build' : 'Run client for'} ${name}"
+            dependsOn ":${name}:${taskName}"
+        }
+        tasks.register("${verb}-${name}") {
+            group = 'cmcompat'
+            description = "${verb == 'build' ? 'Build' : 'Run client for'} ${name}"
+            dependsOn ":${name}:${taskName}"
+        }
+    }
 }
-processResources { inputs.property "version", project.version; filesMatching("fabric.mod.json") { expand "version": project.version } }
-java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-jar { from("LICENSE") { rename { "${it}_${project.archives_base_name}" } } }
 
-
-
-tasks.named('build') {
+tasks.register('build') {
+    group = 'build'
+    description = 'Build all cmcompat Minecraft versions (or the one selected with -Pcmcompat.target)'
+    dependsOn activeVariants.collect { ":${it}:build" }
     doLast {
         def f = file('gradle.properties')
         def t = f.getText('UTF-8')
@@ -42,4 +163,10 @@ tasks.named('build') {
             logger.lifecycle('next version: 2.5.0-' + n)
         }
     }
+}
+
+tasks.register('runclient') {
+    group = 'cmcompat'
+    description = 'Run client for all cmcompat Minecraft versions (or the one selected with -Pcmcompat.target)'
+    dependsOn activeVariants.collect { ":${it}:runClient" }
 }

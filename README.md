@@ -10,6 +10,19 @@
 - 兼容《迷上城建：豹猫指示牌》模组，可使用该模组向《我的城市》指示牌添加交通标识等图片。
 - libs/dev/ocelotsignmod-1.0.2-1.20.1-Fabric.jar 通过 modLocalRuntime 加载，只用于开发运行环境兼容性测试，不嵌入发布 jar，不列入 fabric.mod.json 依赖。
 
-本模组由CodeX和Deepseek Harness帮助编写。\
-构建：`./gradlew.bat build`。 \
-启动客户端：`./gradlew.bat runClient`。
+本模组由CodeX和Deepseek Harness帮助编写。
+
+# 构建与运行
+当前支持 1.20.1 与 1.21.1 两个 Fabric 子版本，产物在 `versions/<版本>/build/libs/`。
+
+- 构建全部版本：`./gradlew.bat build`（或 `build.bat`）
+- 只构建指定版本：`./gradlew.bat build -Pcmcompat.target=1.21.1`（或 `build.bat -1.21.1`）
+- 也可以直接使用版本任务：`./gradlew.bat build-1.21.1`
+- 启动全部版本客户端：`./gradlew.bat runclient`（或 `runclient.bat`）
+- 只启动指定版本客户端：`./gradlew.bat runclient -Pcmcompat.target=1.21.1`（或 `runclient.bat -1.21.1`）
+- 也可以直接使用版本任务：`./gradlew.bat runclient-1.21.1`
+
+## 源码布局
+- `src/main/java`、`src/main/resources`：各版本共享的源码与资源。
+- `versions/<版本>/src/main/java`：该版本专用的源码，目前包括 `CmCompat.java`、`Ids.java`、两个物品提示 Mixin 和 `SignEditPacketMixin.java`。
+- `versions/<版本>/build.gradle`：仅作占位，实际配置集中在根目录 `build.gradle` 的 `variants` 表中。

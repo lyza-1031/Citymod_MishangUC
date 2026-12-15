@@ -35,7 +35,7 @@ public final class CitymodRoadSigns {
 
   /** Missing blocks in older Citymod releases are deliberately ignored. */
   public static Block[] existingBlocks() {
-    return IDS.stream().map(path -> new Identifier("citymod", path))
+    return IDS.stream().map(path -> Ids.of("citymod", path))
         .filter(Registries.BLOCK::containsId).map(Registries.BLOCK::get)
         .filter(block -> block instanceof com.xbzstudio.citymod.block.genericblocks.GenericSignBlock
             || block instanceof com.xbzstudio.citymod.block.genericblocks.GenericMetalBlock)
@@ -61,6 +61,5 @@ public final class CitymodRoadSigns {
     return id != null && "citymod".equals(id.getNamespace()) && IDS.contains(id.getPath());
   }
 }
-
 
 
