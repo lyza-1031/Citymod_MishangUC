@@ -1,5 +1,6 @@
 package com.xbzstudio.cmcompat.mixin;
 
+import com.xbzstudio.cmcompat.AutoSignBlock;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
@@ -16,6 +17,13 @@ public class SignEditPacketMixin {
     @Inject(method = "lambda$receive$0", at = @At("HEAD"), remap = false, cancellable = true)
     private static void cmcompat$validateEdit(ServerPlayerEntity player, BlockPos pos, NbtCompound nbt, CallbackInfo ci) {
         if (!(player.getWorld().getBlockEntity(pos) instanceof CmCompatWallSignBlockEntity sign)) return;
+        if (sign.getCachedState().getBlock() instanceof AutoSignBlock) {
+            if (!sign.ownsEditSession(player)) {
+                ci.cancel();
+                return;
+            }
+            sign.endEditSession();
+        }
         if (sign.waxed
                 || (sign.getEditor() != null && sign.getEditor() != player) || player.isSpectator()
                 || !player.canModifyBlocks()

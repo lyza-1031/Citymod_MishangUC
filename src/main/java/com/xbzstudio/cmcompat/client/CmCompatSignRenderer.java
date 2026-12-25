@@ -30,6 +30,8 @@ import pers.solid.mishang.uc.text.TextContext;
  */
 public final class CmCompatSignRenderer implements BlockEntityRenderer<CmCompatWallSignBlockEntity> {
     private final TextRenderer textRenderer;
+    private boolean logFirstPlate = net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment();
+    private boolean logFirstText = logFirstPlate;
 
     public CmCompatSignRenderer(BlockEntityRendererFactory.Context ctx) {
         this.textRenderer = ctx.getTextRenderer();
@@ -43,10 +45,32 @@ public final class CmCompatSignRenderer implements BlockEntityRenderer<CmCompatW
     public void render(CmCompatWallSignBlockEntity entity, float tickDelta, MatrixStack matrices,
                        VertexConsumerProvider vertexConsumers, int light, int overlay) {
         BlockState state = entity.getCachedState();
-        if (!(state.getBlock() instanceof GenericSignBlock || state.getBlock() instanceof GenericMetalBlock)) return;
-        if (visibleTexts(entity).isEmpty()) return;
+        if (logFirstPlate && entity.isAutoSign()) {
+            com.xbzstudio.cmcompat.CmCompat.LOGGER.info("Autosign renderer active at {}", entity.getPos());
+            logFirstPlate = false;
+        }
+        var texts = visibleTexts(entity);
+        if (texts.isEmpty()) return;
         if (entity.glowing) light = 15728880;
 
+        // Match MishangUC: local +Z faces the viewer. The sign face is at -6
+        // pixels from center, with the inner corner patches at -5.98.
+        if (entity.isAutoSign()) {
+            Direction front = state.get(net.minecraft.block.HorizontalFacingBlock.FACING);
+            if (logFirstText && texts.get(0) != null && texts.get(0).text != null) {
+                com.xbzstudio.cmcompat.CmCompat.LOGGER.info("Autosign drawing {} line(s) facing {} at Z={}", texts.size(), front, texts.get(0).offsetZ);
+                logFirstText = false;
+            }
+            matrices.push();
+            matrices.translate(0.5, 0.5, 0.5);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-front.asRotation()));
+            matrices.scale(1 / 16f, -1 / 16f, 1 / 16f);
+            // Keep legacy Z=1.5 just in front of the patches; Z=2 is 0.5 px farther out.
+            matrices.translate(0, 0, -7.44);
+            drawTexts(entity, matrices, vertexConsumers, light, 16, entity.getHeight(), false);
+            matrices.pop();
+            return;
+        }
         Direction facing;
         if (state.getBlock() instanceof GenericSignBlock sign && state.contains(GenericSignBlock.FACING)) {
             facing = state.get(GenericSignBlock.FACING);

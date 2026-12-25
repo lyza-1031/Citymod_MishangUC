@@ -18,7 +18,7 @@ def variants = [
         minecraft_range     : '1.20.1',
         java_version        : 17,
         java_compat         : 'JAVA_17',
-        citymod_jar         : '../2.5.0/citymod-1.20.1-fabric-2.5.0.jar',
+        citymod_jar         : '../citymod_reborn/fabric/build/libs/citymod-1.20.1-fabric-2.5.6.jar',
         mishanguc_jar       : 'libs/mishanguc-1.6.6+mc1.20.1-loom19.jar',
         dev_mods            : true,
     ],
@@ -51,7 +51,7 @@ subprojects { p ->
     p.apply plugin: 'fabric-loom'
     p.apply plugin: 'maven-publish'
 
-    p.version = rootProject.version
+    p.version = p.name == '1.20.1-fabric' ? rootProject.mod_version_1201 : rootProject.version
     p.group = rootProject.group
     p.base {
         // Keep artifacts from different Minecraft targets unambiguous.
@@ -94,7 +94,10 @@ subprojects { p ->
 
     p.tasks.named('compileJava') {
         source = p.files(
-            rootProject.fileTree('src/main/java') { exclude versionOnlySources },
+            rootProject.fileTree('src/main/java') {
+                exclude versionOnlySources
+                if (p.name == '1.20.1-fabric') exclude 'com/xbzstudio/cmcompat/CitymodRoadSigns.java'
+            },
             p.fileTree('src/main/java')
         )
         options.release = v.java_version
@@ -111,7 +114,7 @@ subprojects { p ->
         inputs.property 'minecraft_version', v.minecraft_range
         inputs.property 'java_compat', v.java_compat
         filesMatching('fabric.mod.json') {
-            expand version: p.version, minecraft_version: v.minecraft_range
+            expand version: p.version, minecraft_version: v.minecraft_range, citymod_min: (p.name == '1.20.1-fabric' ? '2.5.6' : '2.5.0')
         }
         filesMatching('*.mixins.json') {
             expand java_compat: v.java_compat
@@ -126,10 +129,22 @@ subprojects { p ->
     }
     p.tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
         archiveBaseName.set("${rootProject.archives_base_name}-${v.minecraft_version}")
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 }
 
 def activeVariants = subprojects.collect { it.name }
+
+if (findProject(':1.20.1-fabric') != null) project(':1.20.1-fabric').tasks.named('build') {
+    doLast {
+        def f = rootProject.file('gradle.properties')
+        def text = f.getText('UTF-8')
+        def match = (text =~ /(?m)^mod_version_1201=2\.5\.6-(\d+)$/)
+        if (match.find()) {
+            f.write(text.replaceFirst(/(?m)^mod_version_1201=2\.5\.6-\d+$/, 'mod_version_1201=2.5.6-' + (match.group(1).toInteger() + 1)), 'UTF-8')
+        }
+    }
+}
 
 activeVariants.each { name ->
     def shortName = name.substring(0, name.lastIndexOf('-'))

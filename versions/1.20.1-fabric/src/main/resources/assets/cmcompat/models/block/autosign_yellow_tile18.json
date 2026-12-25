@@ -1,0 +1,6 @@
+{
+  "parent": "cmcompat:sign/autosign",
+  "textures": {
+    "1": "cmcompat:block/autosign_yellow18"
+  }
+}

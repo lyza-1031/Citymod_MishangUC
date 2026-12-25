@@ -22,14 +22,19 @@ public final class CmCompat implements ModInitializer {
     public static final Identifier REQUEST_EDIT_PACKET = new Identifier(MOD_ID, "request_edit");
 
     @Override public void onInitialize() {
+        AutoSigns.init();
         CmCompatBlockEntities.init();
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
             // Sneaking keeps the normal use action (block placing, sign dyeing, ...) and never opens the editor.
             if (player.isSneaking()) return ActionResult.PASS;
             BlockPos pos = hitResult.getBlockPos();
-            if (!CitymodRoadSigns.isEditable(world.getBlockState(pos).getBlock())) return ActionResult.PASS;
+            var block = world.getBlockState(pos).getBlock();
+            if (block instanceof AutoSignBlock) {
+                if (!player.getStackInHand(hand).isOf(AutoSigns.TEXT_EDIT_TOOL)) return ActionResult.PASS;
+            } else if (hand != Hand.MAIN_HAND || !CitymodRoadSigns.isEditable(block)) {
+                return ActionResult.PASS;
+            }
 
             if (world.isClient) {
                 // SUCCESS lets Fabric send the vanilla interaction packet. Do not also
@@ -40,7 +45,7 @@ public final class CmCompat implements ModInitializer {
             return ActionResult.SUCCESS;
         });
 
-        LOGGER.info("MishangUC detected; Citymod 2.5.0 sign compatibility enabled.");
+        LOGGER.info("MishangUC detected; Citymod 2.5.6 sign compatibility enabled.");
     }
 
     private static void openEditor(ServerPlayerEntity player, BlockPos pos) {
@@ -54,9 +59,12 @@ public final class CmCompat implements ModInitializer {
                 net.minecraft.world.chunk.WorldChunk.CreationType.IMMEDIATE);
         if (!(entity instanceof CmCompatWallSignBlockEntity sign)) return;
         sign.checkEditorValidity();
-        if (SignItemInteractions.apply(player, sign)) return;
+        if (!(sign.getCachedState().getBlock() instanceof AutoSignBlock) && SignItemInteractions.apply(player, sign)) return;
         if (sign.getEditor() != null && sign.getEditor() != player) return;
         sign.beginEditSession(player);
+        if (sign.isAutoSign() && net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) {
+            LOGGER.info("Autosign editor at {}: {} saved line(s), default Z={}", pos, sign.textContexts.size(), sign.createDefaultTextContext().offsetZ);
+        }
         // Ensure the client has this metal/sign block's text entity before MishangUC opens its screen.
         var update = sign.toUpdatePacket();
         if (update != null) player.networkHandler.sendPacket(update);
