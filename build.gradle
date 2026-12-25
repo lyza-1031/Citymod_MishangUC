@@ -87,7 +87,13 @@ subprojects { p ->
                 srcDirs = [rootProject.file('src/main/java'), p.file('src/main/java')]
             }
             resources {
-                srcDirs = [rootProject.file('src/main/resources'), p.file('src/main/resources')]
+                srcDirs = [rootProject.file('src/main/resources')]
+                // AutoSigns and the editing tool are registered only on 1.20.1.
+                if (p.name == '1.21.1-fabric') {
+                    exclude 'assets/cmcompat/blockstates/autosign_*', 'assets/cmcompat/models/**/autosign*',
+                            'assets/cmcompat/textures/block/autosign_*', 'data/cmcompat/loot_tables/blocks/autosign_*',
+                            'assets/cmcompat/models/item/text_edit_tool.json', 'assets/cmcompat/textures/item/text_edit_tool.png'
+                }
             }
         }
     }

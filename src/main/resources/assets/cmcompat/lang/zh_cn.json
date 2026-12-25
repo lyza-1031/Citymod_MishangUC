@@ -1,1 +1,24 @@
-{"tooltip.cmcompat.mishanguc":"MishangUC 兼容目标：可使用其文本/告示牌工具编辑"}
+{
+  "block.cmcompat.autosign_blue1": "蓝色自动拼接路牌",
+  "block.cmcompat.autosign_blue2": "蓝色自动拼接路牌",
+  "block.cmcompat.autosign_blue3": "蓝色自动拼接路牌",
+  "block.cmcompat.autosign_brown1": "棕色自动拼接路牌",
+  "block.cmcompat.autosign_brown2": "棕色自动拼接路牌",
+  "block.cmcompat.autosign_brown3": "棕色自动拼接路牌",
+  "block.cmcompat.autosign_green1": "自动拼接路牌",
+  "block.cmcompat.autosign_green2": "自动拼接路牌",
+  "block.cmcompat.autosign_green3": "自动拼接路牌",
+  "block.cmcompat.autosign_orange1": "橙色自动拼接路牌",
+  "block.cmcompat.autosign_orange2": "橙色自动拼接路牌",
+  "block.cmcompat.autosign_orange3": "橙色自动拼接路牌",
+  "block.cmcompat.autosign_white1": "白色自动拼接路牌",
+  "block.cmcompat.autosign_white2": "白色自动拼接路牌",
+  "block.cmcompat.autosign_white3": "白色自动拼接路牌",
+  "block.cmcompat.autosign_yellow1": "黄色自动拼接路牌",
+  "block.cmcompat.autosign_yellow2": "黄色自动拼接路牌",
+  "block.cmcompat.autosign_yellow3": "黄色自动拼接路牌",
+  "item.cmcompat.text_edit_tool": "文字编辑工具",
+  "tooltip.cmcompat.autosign": "自动连接，需要文字编辑工具以编辑文字",
+  "tooltip.cmcompat.mishanguc": "MishangUC 兼容目标：可使用其文本/告示牌工具编辑",
+  "tooltip.cmcompat.text_edit_tool": "可以编辑自动连接路牌"
+}
